@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saloni Off Campus Placement Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#080b16;
+    --bg-1:#0e1330;
+    --bg-2:#161c40;
+    --violet:#8b7cf6;
+    --teal:#45e0c4;
+    --coral:#fb7c86;
+    --amber:#f3b94f;
+    --glass-bg:rgba(255,255,255,0.055);
+    --glass-bg-strong:rgba(255,255,255,0.09);
+    --glass-border:rgba(255,255,255,0.14);
+    --glass-border-strong:rgba(255,255,255,0.24);
+    --text-1:#eef0fb;
+    --text-2:#a7adcf;
+    --text-3:#666d95;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 900px 600px at 12% -10%, rgba(139,124,246,0.25), transparent 60%),
+      radial-gradient(ellipse 800px 700px at 90% 10%, rgba(69,224,196,0.16), transparent 55%),
+      radial-gradient(ellipse 900px 800px at 50% 110%, rgba(251,124,134,0.12), transparent 55%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1) 45%, var(--bg-0));
+    background-attachment:fixed;
+    font-family:'Inter', sans-serif;
+    color:var(--text-1);
+    position:relative;
+    overflow-x:hidden;
+  }
+  .noise{
+    position:fixed; inset:0; pointer-events:none; opacity:0.035; z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap{
+    position:relative; z-index:1;
+    max-width:1180px;
+    margin:0 auto;
+    padding:56px 24px 90px;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    text-align:center;
+    margin-bottom:56px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin:0 0 18px;
+    font-weight:500;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(30px, 5vw, 52px);
+    line-height:1.08;
+    margin:0 0 14px;
+    background:linear-gradient(120deg, #ffffff 20%, #c9c2ff 55%, #9be8d8 90%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    letter-spacing:-0.01em;
+  }
+  .subtitle{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(16px, 2.4vw, 20px);
+    color:var(--text-2);
+    margin:0 0 40px;
+  }
+
+  .hero-panel{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:26px;
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    backdrop-filter:blur(28px) saturate(140%);
+    -webkit-backdrop-filter:blur(28px) saturate(140%);
+    border-radius:28px;
+    padding:38px 30px 32px;
+    box-shadow:0 20px 60px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+    max-width:640px;
+    margin:0 auto;
+  }
+  .count-main{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:clamp(56px, 10vw, 88px);
+    line-height:1;
+    background:linear-gradient(135deg, var(--teal), var(--violet));
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    letter-spacing:-0.02em;
+  }
+  .count-sub{
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--text-2);
+    margin-top:-6px;
+  }
+  .count-note{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:var(--text-3);
+    margin-top:2px;
+  }
+
+  /* runway progress */
+  .runway{
+    width:100%;
+    max-width:460px;
+  }
+  .runway-track{
+    position:relative;
+    height:8px;
+    border-radius:99px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid var(--glass-border);
+    overflow:visible;
+  }
+  .runway-fill{
+    position:absolute; left:0; top:0; bottom:0;
+    border-radius:99px;
+    background:linear-gradient(90deg, var(--violet), var(--teal));
+    box-shadow:0 0 16px rgba(69,224,196,0.55);
+    transition:width 0.6s ease;
+  }
+  .runway-dot{
+    position:absolute; top:50%; width:16px; height:16px; border-radius:50%;
+    background:#fff;
+    box-shadow:0 0 0 4px rgba(255,255,255,0.14), 0 0 18px 4px rgba(139,124,246,0.9);
+    transform:translate(-50%,-50%);
+    transition:left 0.6s ease;
+  }
+  .runway-labels{
+    display:flex; justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; color:var(--text-3);
+    margin-top:10px; letter-spacing:0.04em;
+  }
+
+  .mini-stats{
+    display:flex; gap:12px; flex-wrap:wrap; justify-content:center;
+  }
+  .chip{
+    display:flex; align-items:center; gap:8px;
+    padding:9px 16px;
+    border-radius:99px;
+    background:var(--glass-bg-strong);
+    border:1px solid var(--glass-border);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:var(--text-2);
+  }
+  .chip .dot{width:8px; height:8px; border-radius:50%; flex-shrink:0;}
+  .chip b{color:var(--text-1); font-weight:700;}
+  .dot.productive{background:var(--teal); box-shadow:0 0 8px var(--teal);}
+  .dot.nonproductive{background:var(--coral); box-shadow:0 0 8px var(--coral);}
+  .dot.pending{background:var(--text-3);}
+
+  /* ---------- DAYS GRID ---------- */
+  .section-label{
+    display:flex; align-items:center; gap:14px;
+    margin:8px 0 24px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px; letter-spacing:0.16em; text-transform:uppercase; color:var(--text-3);
+  }
+  .section-label::after{
+    content:''; flex:1; height:1px;
+    background:linear-gradient(90deg, var(--glass-border), transparent);
+  }
+
+  .days-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(178px, 1fr));
+    gap:14px;
+  }
+
+  .day-card{
+    position:relative;
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    border-radius:20px;
+    padding:18px 16px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    transition:transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+  }
+  .day-card:hover{
+    transform:translateY(-3px);
+    border-color:var(--glass-border-strong);
+  }
+  .day-card.is-past{ opacity:0.52; }
+  .day-card.is-today{
+    border-color:rgba(243,185,79,0.65);
+    box-shadow:0 0 0 1px rgba(243,185,79,0.25), 0 12px 34px -14px rgba(243,185,79,0.45);
+  }
+  .day-card.is-today::before{
+    content:'TODAY';
+    position:absolute; top:-9px; left:16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px; letter-spacing:0.12em;
+    background:var(--amber); color:#1a1206;
+    padding:2px 8px; border-radius:99px; font-weight:700;
+  }
+  .day-card.is-productive{ border-color:rgba(69,224,196,0.55); }
+  .day-card.is-nonproductive{ border-color:rgba(251,124,134,0.55); }
+
+  .card-top{
+    display:flex; justify-content:space-between; align-items:baseline;
+  }
+  .date-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px; font-weight:700; color:var(--text-1); letter-spacing:0.02em;
+  }
+  .weekday{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px; color:var(--text-3); letter-spacing:0.08em;
+  }
+
+  .count-block{
+    display:flex; align-items:baseline; gap:6px;
+  }
+  .count-num{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700; font-size:30px; line-height:1;
+    color:var(--text-1);
+  }
+  .count-txt{
+    font-size:11px; color:var(--text-3); letter-spacing:0.04em;
+  }
+
+  .toggle-group{
+    display:flex; gap:6px; margin-top:auto;
+  }
+  .toggle-btn{
+    flex:1;
+    font-family:'Inter', sans-serif;
+    font-size:11.5px;
+    font-weight:600;
+    padding:9px 4px;
+    border-radius:11px;
+    border:1px solid var(--glass-border);
+    background:rgba(255,255,255,0.03);
+    color:var(--text-2);
+    cursor:pointer;
+    transition:all 0.2s ease;
+    letter-spacing:0.01em;
+  }
+  .toggle-btn:hover{ background:rgba(255,255,255,0.07); color:var(--text-1); }
+  .toggle-btn.productive.active{
+    background:linear-gradient(135deg, rgba(69,224,196,0.35), rgba(69,224,196,0.14));
+    border-color:var(--teal);
+    color:#dffff6;
+  }
+  .toggle-btn.nonproductive.active{
+    background:linear-gradient(135deg, rgba(251,124,134,0.35), rgba(251,124,134,0.14));
+    border-color:var(--coral);
+    color:#ffe6e8;
+  }
+
+  footer{
+    text-align:center;
+    margin-top:60px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--text-3);
+    letter-spacing:0.03em;
+  }
+
+  @media (max-width:480px){
+    .wrap{ padding:40px 14px 70px; }
+    .days-grid{ grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+
+  :focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:2px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Off Campus Placement Countdown</p>
+    <h1>Saloni Off Campus Placement Track</h1>
+    <p class="subtitle">All the Best Saloni!</p>
+
+    <div class="hero-panel">
+      <div style="text-align:center;">
+        <div class="count-main" id="heroCount">--</div>
+        <div class="count-sub" id="heroLabel">days left</div>
+        <div class="count-note" id="heroNote"></div>
+      </div>
+
+      <div class="runway">
+        <div class="runway-track">
+          <div class="runway-fill" id="runwayFill" style="width:0%"></div>
+          <div class="runway-dot" id="runwayDot" style="left:0%"></div>
+        </div>
+        <div class="runway-labels">
+          <span id="startLabel">06 JUL</span>
+          <span id="endLabel">01 OCT</span>
+        </div>
+      </div>
+
+      <div class="mini-stats">
+        <div class="chip"><span class="dot productive"></span>Productive <b id="statProductive">0</b></div>
+        <div class="chip"><span class="dot nonproductive"></span>Non-productive <b id="statNonProductive">0</b></div>
+        <div class="chip"><span class="dot pending"></span>Untracked <b id="statPending">0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-label">Daily Log</div>
+  <main class="days-grid" id="daysGrid"></main>
+
+  <footer>Saved automatically on this browser · Saloni Off Campus Placement Track</footer>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'saloniPlacementTrackerData';
+
+  const START = new Date(2026, 6, 6);   // 6 Jul 2026
+  const END   = new Date(2026, 9, 1);   // 1 Oct 2026
+
+  function toKey(d){
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function diffDays(a,b){
+    const MS = 86400000;
+    const a0 = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    const b0 = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((b0 - a0) / MS);
+  }
+
+  // build day list
+  const days = [];
+  let cursor = new Date(START);
+  while (cursor <= END){
+    days.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  const totalDays = days.length;
+
+  // load stored statuses
+  let data = {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) data = JSON.parse(raw);
+  } catch(e){ data = {}; }
+
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+    catch(e){ /* storage unavailable, silently ignore */ }
+  }
+
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  // ---- render day cards ----
+  const grid = document.getElementById('daysGrid');
+  const WEEKDAY_FMT = { weekday:'short' };
+  const MONTH_FMT = { month:'short' };
+
+  days.forEach((date, idx) => {
+    const key = toKey(date);
+    const countdown = totalDays - idx;
+    const isToday = diffDays(today, date) === 0;
+    const isPast = date < today && !isToday;
+
+    const card = document.createElement('div');
+    card.className = 'day-card' + (isToday ? ' is-today' : '') + (isPast ? ' is-past' : '');
+    card.dataset.key = key;
+
+    const weekday = date.toLocaleDateString('en-US', WEEKDAY_FMT).toUpperCase();
+    const month = date.toLocaleDateString('en-US', MONTH_FMT).toUpperCase();
+    const dayNum = String(date.getDate()).padStart(2,'0');
+
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="date-label">${dayNum} ${month}</span>
+        <span class="weekday">${weekday}</span>
+      </div>
+      <div class="count-block">
+        <span class="count-num">${countdown}</span>
+        <span class="count-txt">day${countdown===1 ? '' : 's'} to go</span>
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn productive" data-status="productive">Productive</button>
+        <button class="toggle-btn nonproductive" data-status="nonproductive">Non-productive</button>
+      </div>
+    `;
+
+    const status = data[key];
+    if (status === 'productive'){
+      card.classList.add('is-productive');
+      card.querySelector('.toggle-btn.productive').classList.add('active');
+    } else if (status === 'nonproductive'){
+      card.classList.add('is-nonproductive');
+      card.querySelector('.toggle-btn.nonproductive').classList.add('active');
+    }
+
+    card.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.status;
+        const current = data[key];
+        card.classList.remove('is-productive','is-nonproductive');
+        card.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+
+        if (current === chosen){
+          delete data[key];
+        } else {
+          data[key] = chosen;
+          card.classList.add(chosen === 'productive' ? 'is-productive' : 'is-nonproductive');
+          btn.classList.add('active');
+        }
+        save();
+        updateStats();
+      });
+    });
+
+    grid.appendChild(card);
+  });
+
+  // ---- hero + runway ----
+  const heroCount = document.getElementById('heroCount');
+  const heroLabel = document.getElementById('heroLabel');
+  const heroNote = document.getElementById('heroNote');
+  const runwayFill = document.getElementById('runwayFill');
+  const runwayDot = document.getElementById('runwayDot');
+
+  let elapsedIdx = diffDays(START, today);
+  let progressPct;
+
+  if (today < START){
+    heroCount.textContent = totalDays;
+    heroLabel.textContent = 'total days planned';
+    heroNote.textContent = 'Starts in ' + diffDays(today, START) + ' day' + (diffDays(today, START)===1 ? '' : 's');
+    progressPct = 0;
+  } else if (today > END){
+    heroCount.textContent = '0';
+    heroLabel.textContent = 'days left';
+    heroNote.textContent = 'Placement window complete';
+    progressPct = 100;
+  } else {
+    const left = totalDays - elapsedIdx;
+    heroCount.textContent = left;
+    heroLabel.textContent = 'days left';
+    heroNote.textContent = 'Day ' + (elapsedIdx + 1) + ' of ' + totalDays;
+    progressPct = (elapsedIdx / (totalDays - 1)) * 100;
+  }
+
+  runwayFill.style.width = progressPct + '%';
+  runwayDot.style.left = progressPct + '%';
+
+  // ---- stats ----
+  function updateStats(){
+    let prod = 0, nonprod = 0;
+    Object.values(data).forEach(v => {
+      if (v === 'productive') prod++;
+      else if (v === 'nonproductive') nonprod++;
+    });
+    document.getElementById('statProductive').textContent = prod;
+    document.getElementById('statNonProductive').textContent = nonprod;
+    document.getElementById('statPending').textContent = totalDays - prod - nonprod;
+  }
+  updateStats();
+
+  // scroll today's card into gentle view on load
+  const todayCard = grid.querySelector('.is-today');
+  if (todayCard){
+    setTimeout(() => todayCard.scrollIntoView({ behavior:'smooth', block:'center' }), 400);
+  }
+})();
+</script>
+</body>
+</html>

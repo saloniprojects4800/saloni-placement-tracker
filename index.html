@@ -16,6 +16,7 @@
     --teal:#45e0c4;
     --coral:#fb7c86;
     --amber:#f3b94f;
+    --sky:#5aa9f3;
     --glass-bg:rgba(255,255,255,0.055);
     --glass-bg-strong:rgba(255,255,255,0.09);
     --glass-border:rgba(255,255,255,0.14);
@@ -50,7 +51,6 @@
     padding:56px 24px 90px;
   }
 
-  
   /* ---------- HERO ---------- */
   .hero{
     text-align:center;
@@ -98,7 +98,7 @@
     border-radius:28px;
     padding:38px 30px 32px;
     box-shadow:0 20px 60px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
-    max-width:640px;
+    max-width:680px;
     margin:0 auto;
   }
   .count-main{
@@ -129,7 +129,7 @@
   /* runway progress */
   .runway{
     width:100%;
-    max-width:460px;
+    max-width:480px;
   }
   .runway-track{
     position:relative;
@@ -177,6 +177,7 @@
   .chip b{color:var(--text-1); font-weight:700;}
   .dot.productive{background:var(--teal); box-shadow:0 0 8px var(--teal);}
   .dot.nonproductive{background:var(--coral); box-shadow:0 0 8px var(--coral);}
+  .dot.collegecourse{background:var(--sky); box-shadow:0 0 8px var(--sky);}
   .dot.pending{background:var(--text-3);}
 
   /* ---------- DAYS GRID ---------- */
@@ -229,6 +230,7 @@
   }
   .day-card.is-productive{ border-color:rgba(69,224,196,0.55); }
   .day-card.is-nonproductive{ border-color:rgba(251,124,134,0.55); }
+  .day-card.is-collegecourse{ border-color:rgba(90,169,243,0.55); }
 
   .card-top{
     display:flex; justify-content:space-between; align-items:baseline;
@@ -255,14 +257,14 @@
   }
 
   .toggle-group{
-    display:flex; gap:6px; margin-top:auto;
+    display:flex; flex-direction:column; gap:6px; margin-top:auto;
   }
   .toggle-btn{
-    flex:1;
+    width:100%;
     font-family:'Inter', sans-serif;
     font-size:11.5px;
     font-weight:600;
-    padding:9px 4px;
+    padding:8px 4px;
     border-radius:11px;
     border:1px solid var(--glass-border);
     background:rgba(255,255,255,0.03);
@@ -281,6 +283,19 @@
     background:linear-gradient(135deg, rgba(251,124,134,0.35), rgba(251,124,134,0.14));
     border-color:var(--coral);
     color:#ffe6e8;
+  }
+  .toggle-btn.collegecourse.active{
+    background:linear-gradient(135deg, rgba(90,169,243,0.35), rgba(90,169,243,0.14));
+    border-color:var(--sky);
+    color:#e2f1ff;
+  }
+
+  .load-note{
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--text-3);
+    margin:8px 0 24px;
   }
 
   footer{
@@ -329,31 +344,35 @@
           <div class="runway-dot" id="runwayDot" style="left:0%"></div>
         </div>
         <div class="runway-labels">
-          <span id="startLabel">06 JUL</span>
-          <span id="endLabel">01 OCT</span>
+          <span id="startLabel">24 AUG</span>
+          <span id="endLabel">22 OCT</span>
         </div>
       </div>
 
       <div class="mini-stats">
         <div class="chip"><span class="dot productive"></span>Productive <b id="statProductive">0</b></div>
         <div class="chip"><span class="dot nonproductive"></span>Non-productive <b id="statNonProductive">0</b></div>
+        <div class="chip"><span class="dot collegecourse"></span>College Course <b id="statCollege">0</b></div>
         <div class="chip"><span class="dot pending"></span>Untracked <b id="statPending">0</b></div>
       </div>
     </div>
   </section>
 
   <div class="section-label">Daily Log</div>
+  <p class="load-note" id="loadNote">Loading your saved progress…</p>
   <main class="days-grid" id="daysGrid"></main>
 
-  <footer>Saved automatically on this browser · Saloni Off Campus Placement Track</footer>
+  <footer>Saved automatically to your account · Saloni Off Campus Placement Track</footer>
 </div>
 
 <script>
-(function(){
-  const STORAGE_KEY = 'saloniPlacementTrackerData';
+(async function(){
+  const STORAGE_KEY = 'saloni-placement-tracker-data';
 
-  const START = new Date(2026, 6, 6);   // 6 Jul 2026
-  const END   = new Date(2026, 9, 1);   // 1 Oct 2026
+  const START = new Date(2026, 7, 24);  // 24 Aug 2026
+  const DURATION_DAYS = 60;
+  const END = new Date(START);
+  END.setDate(END.getDate() + (DURATION_DAYS - 1)); // 22 Oct 2026
 
   function toKey(d){
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -374,20 +393,36 @@
   }
   const totalDays = days.length;
 
-  // load stored statuses
+  // load stored statuses (persists across sessions via window.storage)
   let data = {};
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) data = JSON.parse(raw);
-  } catch(e){ data = {}; }
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if (result && result.value) data = JSON.parse(result.value);
+  } catch(e){
+    data = {}; // no saved data yet
+  }
 
-  function save(){
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
-    catch(e){ /* storage unavailable, silently ignore */ }
+  const loadNote = document.getElementById('loadNote');
+  if (loadNote) loadNote.remove();
+
+  async function save(){
+    try {
+      const result = await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
+      if (!result) console.error('Storage save returned no result');
+    } catch(e){
+      console.error('Storage error while saving:', e);
+    }
   }
 
   const today = new Date();
   today.setHours(0,0,0,0);
+
+  const STATUSES = ['productive', 'nonproductive', 'collegecourse'];
+  const STATUS_LABELS = {
+    productive: 'Productive',
+    nonproductive: 'Non-productive',
+    collegecourse: 'College Course'
+  };
 
   // ---- render day cards ----
   const grid = document.getElementById('daysGrid');
@@ -420,30 +455,28 @@
       <div class="toggle-group">
         <button class="toggle-btn productive" data-status="productive">Productive</button>
         <button class="toggle-btn nonproductive" data-status="nonproductive">Non-productive</button>
+        <button class="toggle-btn collegecourse" data-status="collegecourse">College Course</button>
       </div>
     `;
 
     const status = data[key];
-    if (status === 'productive'){
-      card.classList.add('is-productive');
-      card.querySelector('.toggle-btn.productive').classList.add('active');
-    } else if (status === 'nonproductive'){
-      card.classList.add('is-nonproductive');
-      card.querySelector('.toggle-btn.nonproductive').classList.add('active');
+    if (STATUSES.includes(status)){
+      card.classList.add('is-' + status);
+      card.querySelector('.toggle-btn.' + status).classList.add('active');
     }
 
     card.querySelectorAll('.toggle-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const chosen = btn.dataset.status;
         const current = data[key];
-        card.classList.remove('is-productive','is-nonproductive');
+        STATUSES.forEach(s => card.classList.remove('is-' + s));
         card.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
 
         if (current === chosen){
           delete data[key];
         } else {
           data[key] = chosen;
-          card.classList.add(chosen === 'productive' ? 'is-productive' : 'is-nonproductive');
+          card.classList.add('is-' + chosen);
           btn.classList.add('active');
         }
         save();
@@ -487,14 +520,16 @@
 
   // ---- stats ----
   function updateStats(){
-    let prod = 0, nonprod = 0;
+    let prod = 0, nonprod = 0, college = 0;
     Object.values(data).forEach(v => {
       if (v === 'productive') prod++;
       else if (v === 'nonproductive') nonprod++;
+      else if (v === 'collegecourse') college++;
     });
     document.getElementById('statProductive').textContent = prod;
     document.getElementById('statNonProductive').textContent = nonprod;
-    document.getElementById('statPending').textContent = totalDays - prod - nonprod;
+    document.getElementById('statCollege').textContent = college;
+    document.getElementById('statPending').textContent = totalDays - prod - nonprod - college;
   }
   updateStats();
 

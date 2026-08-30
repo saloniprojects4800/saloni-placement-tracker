@@ -404,33 +404,31 @@
   document.getElementById('startLabel').textContent = fmtShort(START);
   document.getElementById('endLabel').textContent = fmtShort(END);
 
-  // Does this environment actually support persistent storage?
-  const storageAvailable = (typeof window !== 'undefined') && !!window.storage
-    && typeof window.storage.get === 'function'
-    && typeof window.storage.set === 'function';
+  // This build is meant to be hosted as a static page (e.g. GitHub Pages),
+  // so it saves using the browser's own localStorage — no server/account needed.
+  // Note: data is per-browser/per-device, it won't sync across devices.
+  const storageAvailable = (typeof window !== 'undefined') && !!window.localStorage;
 
-  // load stored statuses (persists across sessions via window.storage)
   let data = {};
   if (storageAvailable){
     try {
-      const result = await window.storage.get(STORAGE_KEY, false);
-      if (result && result.value) data = JSON.parse(result.value);
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) data = JSON.parse(raw);
+      statusBanner.textContent = '';
     } catch(e){
-      // key not found yet on first-ever load — that's fine, start empty
       data = {};
+      console.error('Could not read saved data:', e);
     }
-    statusBanner.textContent = '';
   } else {
-    statusBanner.textContent = '⚠ Auto-save not available in this window — open this tracker inside Claude (artifact/share link) for your ticks to be saved permanently.';
+    statusBanner.textContent = '⚠ Your browser is blocking local storage, so ticks won\u2019t be saved. Try a different browser or disable private/incognito mode.';
     statusBanner.classList.add('warn');
   }
 
   let saveFailed = false;
-  async function save(){
+  function save(){
     if (!storageAvailable) return;
     try {
-      const result = await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
-      if (!result) throw new Error('empty result');
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       if (saveFailed){
         saveFailed = false;
         statusBanner.textContent = '';
@@ -438,7 +436,7 @@
       }
     } catch(e){
       saveFailed = true;
-      statusBanner.textContent = '⚠ Could not save just now — check your connection and try again.';
+      statusBanner.textContent = '⚠ Could not save just now — your browser storage may be full or blocked.';
       statusBanner.classList.add('warn');
       console.error('Storage error while saving:', e);
     }

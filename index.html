@@ -290,13 +290,16 @@
     color:#e2f1ff;
   }
 
-  .load-note{
+  .status-banner{
     text-align:center;
     font-family:'JetBrains Mono', monospace;
     font-size:12px;
     color:var(--text-3);
     margin:8px 0 24px;
+    min-height:16px;
   }
+  .status-banner.warn{ color:var(--coral); }
+  .status-banner.ok{ color:var(--teal); }
 
   footer{
     text-align:center;
@@ -344,8 +347,8 @@
           <div class="runway-dot" id="runwayDot" style="left:0%"></div>
         </div>
         <div class="runway-labels">
-          <span id="startLabel">24 AUG</span>
-          <span id="endLabel">22 OCT</span>
+          <span id="startLabel">--</span>
+          <span id="endLabel">--</span>
         </div>
       </div>
 
@@ -359,7 +362,7 @@
   </section>
 
   <div class="section-label">Daily Log</div>
-  <p class="load-note" id="loadNote">Loading your saved progress…</p>
+  <p class="status-banner" id="statusBanner">Loading your saved progress…</p>
   <main class="days-grid" id="daysGrid"></main>
 
   <footer>Saved automatically to your account · Saloni Off Campus Placement Track</footer>
@@ -368,11 +371,13 @@
 <script>
 (async function(){
   const STORAGE_KEY = 'saloni-placement-tracker-data';
+  const statusBanner = document.getElementById('statusBanner');
 
-  const START = new Date(2026, 7, 24);  // 24 Aug 2026
+  // Countdown now starts today: 30 Aug 2026
+  const START = new Date(2026, 7, 30);  // 30 Aug 2026
   const DURATION_DAYS = 60;
   const END = new Date(START);
-  END.setDate(END.getDate() + (DURATION_DAYS - 1)); // 22 Oct 2026
+  END.setDate(END.getDate() + (DURATION_DAYS - 1));
 
   function toKey(d){
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -382,6 +387,9 @@
     const a0 = new Date(a.getFullYear(), a.getMonth(), a.getDate());
     const b0 = new Date(b.getFullYear(), b.getMonth(), b.getDate());
     return Math.round((b0 - a0) / MS);
+  }
+  function fmtShort(d){
+    return String(d.getDate()).padStart(2,'0') + ' ' + d.toLocaleDateString('en-US',{month:'short'}).toUpperCase();
   }
 
   // build day list
@@ -393,23 +401,45 @@
   }
   const totalDays = days.length;
 
+  document.getElementById('startLabel').textContent = fmtShort(START);
+  document.getElementById('endLabel').textContent = fmtShort(END);
+
+  // Does this environment actually support persistent storage?
+  const storageAvailable = (typeof window !== 'undefined') && !!window.storage
+    && typeof window.storage.get === 'function'
+    && typeof window.storage.set === 'function';
+
   // load stored statuses (persists across sessions via window.storage)
   let data = {};
-  try {
-    const result = await window.storage.get(STORAGE_KEY, false);
-    if (result && result.value) data = JSON.parse(result.value);
-  } catch(e){
-    data = {}; // no saved data yet
+  if (storageAvailable){
+    try {
+      const result = await window.storage.get(STORAGE_KEY, false);
+      if (result && result.value) data = JSON.parse(result.value);
+    } catch(e){
+      // key not found yet on first-ever load — that's fine, start empty
+      data = {};
+    }
+    statusBanner.textContent = '';
+  } else {
+    statusBanner.textContent = '⚠ Auto-save not available in this window — open this tracker inside Claude (artifact/share link) for your ticks to be saved permanently.';
+    statusBanner.classList.add('warn');
   }
 
-  const loadNote = document.getElementById('loadNote');
-  if (loadNote) loadNote.remove();
-
+  let saveFailed = false;
   async function save(){
+    if (!storageAvailable) return;
     try {
       const result = await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
-      if (!result) console.error('Storage save returned no result');
+      if (!result) throw new Error('empty result');
+      if (saveFailed){
+        saveFailed = false;
+        statusBanner.textContent = '';
+        statusBanner.classList.remove('warn');
+      }
     } catch(e){
+      saveFailed = true;
+      statusBanner.textContent = '⚠ Could not save just now — check your connection and try again.';
+      statusBanner.classList.add('warn');
       console.error('Storage error while saving:', e);
     }
   }
@@ -418,11 +448,6 @@
   today.setHours(0,0,0,0);
 
   const STATUSES = ['productive', 'nonproductive', 'collegecourse'];
-  const STATUS_LABELS = {
-    productive: 'Productive',
-    nonproductive: 'Non-productive',
-    collegecourse: 'College Course'
-  };
 
   // ---- render day cards ----
   const grid = document.getElementById('daysGrid');
